@@ -1,0 +1,4 @@
+numpy
+pillow
+numba
+imagecodecs  # benchmark.py で JPEG XL と比べるときだけ必要
