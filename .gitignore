@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.venv/
+/clips/
+/out/
+/gif/
+/results.csv
+/results_gif.csv
+/ablation.csv
+*.lac
+*.npy
