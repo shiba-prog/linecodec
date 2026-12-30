@@ -2,9 +2,27 @@
 
 線画アニメーションを、画質を落とさずに圧縮する実験用コーデックです。白黒の第1版・第2版と、色つきの第3版があります。「毎フレーム揺らぐ線画で、前フレームの情報はどこまで圧縮に効くのか」を調べるために作り始めました。実用の動画形式ではありません。
 
-解説記事: [描き直しで揺らぐ線画アニメーションに、前フレームの情報はどこまで効くのか](https://zenn.dev/shiba_prog/articles/82286d608cbfba)(Zenn)
+解説記事(Zenn):
+
+- 色つき(第3版): [色つきアニメの可逆圧縮を自作して、既存7形式と比べた](https://zenn.dev/shiba_prog/articles/0aa43184676ee5)
+- 白黒(第1版と第2版): [描き直しで揺らぐ線画アニメーションに、前フレームの情報はどこまで効くのか](https://zenn.dev/shiba_prog/articles/82286d608cbfba)
 
 *Experimental lossless codec for line-art animation, grayscale (v1, v2) and 24-bit RGB (v3). Context mixing + arithmetic coding.*
+
+## どの版を使うか
+
+記事の数値を再現できるように、3つの版をすべて残しています。各版の本体は独立した1ファイルで、ほかの版がなくても動きます。
+
+| | 第1版 | 第2版 | 第3版 |
+| --- | --- | --- | --- |
+| 対象 | 白黒 | 白黒(第1版の改良) | 色つき |
+| 本体 | `linecodec.py` | `linecodec_v2.py` | `linecodec_v3.py` |
+| 測定 | `benchmark.py`、`ablation.py` | `compare_v2.py` | `measure_v3.py` |
+| 素材作り | `make_clips.py` | `make_clips.py` | `make_color_clips.py` |
+| テスト | `tests/test_roundtrip.py` | `tests/test_roundtrip_v2.py` | `tests/test_roundtrip_v3.py` |
+| 圧縮ファイル | `.lac` | `.lac`(第1版と互換性なし) | `.lcc` |
+
+白黒なら第2版、色つきなら第3版を使ってください。
 
 ## 第3版: 色つき(2026-12-31)
 
