@@ -1,28 +1,72 @@
 # linecodec
 
-線画アニメーションを、画質を落とさずに圧縮する実験用コーデックです。白黒の第1版・第2版と、色つきの第3版・第4版があります。「毎フレーム揺らぐ線画で、前フレームの情報はどこまで圧縮に効くのか」を調べるために作り始めました。実用の動画形式ではありません。
+線画アニメーションを、画質を落とさずに圧縮する実験用コーデックです。白黒の第1版・第2版と、色つきの第3版〜第5版があります。「毎フレーム揺らぐ線画で、前フレームの情報はどこまで圧縮に効くのか」を調べるために作り始めました。実用の動画形式ではありません。
 
 解説記事(Zenn):
 
+- 色つき(第5版): [人が描いたアニメで負けたので、もっと前のコマも見るようにした](https://zenn.dev/shiba_prog/articles/363d5aa4951e1e)
+- 色つき(第4版): [色つきアニメの可逆圧縮を改良して、負けた相手との差を調べた](https://zenn.dev/shiba_prog/articles/4b8f8d6b22ecaa)
 - 色つき(第3版): [色つきアニメの可逆圧縮を自作して、既存7形式と比べた](https://zenn.dev/shiba_prog/articles/0aa43184676ee5)
 - 白黒(第1版と第2版): [描き直しで揺らぐ線画アニメーションに、前フレームの情報はどこまで効くのか](https://zenn.dev/shiba_prog/articles/82286d608cbfba)
 
-*Experimental lossless codec for line-art animation, grayscale (v1, v2) and 24-bit RGB (v3, v4). Context mixing + arithmetic coding.*
+*Experimental lossless codec for line-art animation, grayscale (v1, v2) and 24-bit RGB (v3–v5). Context mixing + arithmetic coding.*
 
 ## どの版を使うか
 
-記事の数値を再現できるように、4つの版をすべて残しています。各版の本体は独立した1ファイルで、ほかの版がなくても動きます。
+記事の数値を再現できるように、5つの版をすべて残しています。各版の本体は独立した1ファイルで、ほかの版がなくても動きます。
 
-| | 第1版 | 第2版 | 第3版 | 第4版 |
-| --- | --- | --- | --- | --- |
-| 対象 | 白黒 | 白黒(第1版の改良) | 色つき | 色つき(第3版の改良) |
-| 本体 | `linecodec.py` | `linecodec_v2.py` | `linecodec_v3.py` | `linecodec_v4.py` |
-| 測定 | `benchmark.py`、`ablation.py` | `compare_v2.py` | `measure_v3.py` | `measure_v4.py` |
-| 素材作り | `make_clips.py` | `make_clips.py` | `make_color_clips.py` | `make_color_clips.py` |
-| テスト | `tests/test_roundtrip.py` | `tests/test_roundtrip_v2.py` | `tests/test_roundtrip_v3.py` | `tests/test_roundtrip_v4.py` |
-| 圧縮ファイル | `.lac` | `.lac`(第1版と互換性なし) | `.lcc` | `.lcc`(第3版と互換性なし) |
+| | 第1版 | 第2版 | 第3版 | 第4版 | 第5版 |
+| --- | --- | --- | --- | --- | --- |
+| 対象 | 白黒 | 白黒(第1版の改良) | 色つき | 色つき(第3版の改良) | 色つき(第4版の改良) |
+| 本体 | `linecodec.py` | `linecodec_v2.py` | `linecodec_v3.py` | `linecodec_v4.py` | `linecodec_v5.py` |
+| 測定 | `benchmark.py`、`ablation.py` | `compare_v2.py` | `measure_v3.py` | `measure_v4.py` | `measure_v5.py` |
+| 素材作り | `make_clips.py` | `make_clips.py` | `make_color_clips.py` | `make_color_clips.py` | `make_color_clips.py` |
+| テスト | `tests/test_roundtrip.py` | `tests/test_roundtrip_v2.py` | `tests/test_roundtrip_v3.py` | `tests/test_roundtrip_v4.py` | `tests/test_roundtrip_v5.py` |
+| 圧縮ファイル | `.lac` | `.lac`(第1版と互換性なし) | `.lcc` | `.lcc`(第3版と互換性なし) | `.lcc`(第4版と互換性なし) |
 
-白黒なら第2版、色つきなら第4版を使ってください。第4版は第3版より小さくなりますが、時間は2倍ほどかかります。
+白黒なら第2版、色つきなら第5版を使ってください。第5版は、第4版より小さく、時間も少し短くなりました(調整用の10本で約0.8倍)。代わりに、メモリを約1.2 GB使います。
+
+## 第5版: もっと前のコマを見る(2027-01-01)
+
+`linecodec_v5.py` は、第4版に「もっと前のコマの参照」と「画素の並びの記憶」を加え、確率の表の衝突を減らした版です。
+
+調整に使わなかった、人が描いたアニメ5本すべてで、第4版、FLIF、既存7形式(JPEG XL、WebP、H.264、H.265、VP9、AV1、FFV1、いずれも可逆)のどれよりも小さくなりました。圧縮率を最優先する paq8px には、1勝4敗です。
+
+| 素材 | 7形式の最小 | FLIF | 第4版 | 第5版 | 第4版との差 | FLIFとの差 |
+| --- | --- | --- | --- | --- | --- | --- |
+| Mirror | 244,868(WebP) | 165,978 | 180,468 | 108,951 | −39.6% | −34.4% |
+| Dogmatism | 595,358(JPEG XL) | 586,355 | 351,055 | 340,589 | −3.0% | −41.9% |
+| Hope | 735,121(JPEG XL) | 481,426 | 417,559 | 411,807 | −1.4% | −14.5% |
+| Zixu's 2023 Reels | 1,201,826(WebP) | 851,468 | 790,277 | 741,199 | −6.2% | −13.0% |
+| Embrace Freedom | 2,318,832(JPEG XL) | 2,017,534 | 2,033,989 | 2,010,399 | −1.2% | −0.4% |
+
+単位はバイトです。各640x360、30枚。差の平均は、比率の幾何平均で、第4版に対して −11.7%、FLIF に対して −22.3%、7形式の最小に対して −40.2% です。
+
+**第4版からの平均は、Mirror 1本に大きく引っ張られています。** Mirror を除いた4本では −3.0% です。Mirror は、手前の柱が動いて、隠れていた背景がまた現れる場面です。もっと前のコマを見る仕組みが、ここで大きく効きました。Embrace Freedom は、FLIF とほぼ引き分けです。
+
+| 素材 | paq8px | 第5版 | paq8pxとの差 |
+| --- | --- | --- | --- |
+| Mirror | 130,780 | 108,951 | −16.7% |
+| Dogmatism | 240,335 | 340,589 | +41.7% |
+| Hope | 298,664 | 411,807 | +37.9% |
+| Zixu's 2023 Reels | 568,417 | 741,199 | +30.4% |
+| Embrace Freedom | 1,366,581 | 2,010,399 | +47.1% |
+
+paq8px(397df34、`-8`)は、30枚を縦につないだ1枚の24bit BMPとして圧縮した値です。第5版の容量は、平均で paq8px より +25.6% です(同じ5本で、第4版は +42.3%)。Mirror を除くと +39.1% です。
+
+- 素材は [Anita Dataset](https://github.com/zhenglinpan/AnitaDataset) の CC BY-NC-SA 4.0 の作品です。作者: 剑起长歌魂断蓝桥(Mirror)、\_嘲讽怪\_(Dogmatism)、ONE_XT(Hope)、秄虚(Zixu's 2023 Reels)、日勿广隶(Embrace Freedom)。画像は同梱していません。
+- 選び方と合格の基準は、圧縮する前に決めました。基準は、5本とも復元が一致、5本とも第4版より小さく平均5%以上減る、4本以上で FLIF より小さい、の3つです。コードを固定して1回だけ測りました。
+- 各作品で、30枚以上ある完成画(composition)のいちばん長い場面から、中央の30枚を取りました。完成画に無ければ、色つき(color)から選びました(Mirror、Dogmatism、Hope)。範囲は、変化した画素が最も多い 640x360 を、元の画素のまま切り出しています。
+- Mirror は同じ絵が2枚ずつ続き、違う絵は15枚です。重複を除いて測っても、第4版との差はほぼ同じでした。
+- 最終確認のあとに、壊れたファイルや対応外の入力をエラーにする確認を足しました。最終確認の5本の圧縮結果は、1バイトも変わりません。
+- メモリを約1.2 GB使います。この5本の圧縮には、測定環境で約40秒〜3分かかりました(2本を同時に測定)。復元も同じくらいかかります。
+
+全結果は `results/results_v5.csv`、不採用の案を含む経過は `docs/experiments_v5.md` にあります。
+
+    python tests/test_roundtrip_v5.py                    # 復元の一致と、壊れたファイルの扱いを確認
+    python measure_v5.py 連番PNGのフォルダー               # 手元の素材で容量を測る
+    python linecodec_v5.py encode color_clips/flat.npy flat.lcc
+    python linecodec_v5.py decode flat.lcc flat_out.npy
 
 ## 第4版: 色つきの改良(2026-12-31)
 
@@ -207,11 +251,11 @@ Python 3.13 で動作を確認しました。
 
 ## 制限
 
-- 音声と途中からの再生に対応していません。色に対応しているのは第3版と第4版だけです。
-- 素材は、AIで生成したものか、プログラムで描いたものです。線画GIFはすべてAIで生成しました(生き物5本は16階調、第2版で追加した5本は約200〜256階調)。人が描いたアニメーションで同じ結果になるかは確かめていません。GIF自体は同梱していないので、`results_gif.csv` と `results_v2.csv` のGIFの数値はこのリポジトリだけでは再現できません。
+- 音声と途中からの再生に対応していません。色に対応しているのは第3版〜第5版だけです。
+- 第3版までの素材は、AIで生成したものか、プログラムで描いたものです(第4版と第5版では、人が描いたアニメでも測りました)。線画GIFはすべてAIで生成しました(生き物5本は16階調、第2版で追加した5本は約200〜256階調)。人が描いたアニメーションで同じ結果になるかは確かめていません。GIF自体は同梱していないので、`results_gif.csv` と `results_v2.csv` のGIFの数値はこのリポジトリだけでは再現できません。
 - 第1版の設定の調整には `albatross_glide` と `deer_walk` だけを使いました。第2版では、これに `rotating_gears`、`running_dog` と自作素材4本を加えました。
 - ファイル形式は今後変わる可能性があります。大切なデータの保存には使わないでください。
-- 壊れたファイルや細工されたファイルへの対策は不十分です。信頼できない `.lac` や `.lcc` を開かないでください。
+- 第5版は、途中で切れたファイルや大きさの違うファイルをエラーにします。それでも、細工されたファイルへの対策は十分とは言えません。第4版までは、この確認もありません。信頼できない `.lac` や `.lcc` を開かないでください。
 
 ## 近い先行研究
 
@@ -219,7 +263,7 @@ S. M. Aghito, S. Forchhammer, [Efficient Coding of Shape and Transparency for Vi
 
 ## AIの利用
 
-第1版のコードの作成、測定の実行、文献の検索には Claude を、線画GIFの生成には Gemini を使いました。第2版では、出発点の試作、評価方法の設計、差分の確認に Claude を、改良の実装と実験に Gemini(Antigravity)を使いました。第3版の分担も第2版と同じで、色つき素材の生成には Gemini を使いました。第4版では、最初の2つの改良を Claude が、残りの3つを Gemini(Antigravity)が実装しました。
+第1版のコードの作成、測定の実行、文献の検索には Claude を、線画GIFの生成には Gemini を使いました。第2版では、出発点の試作、評価方法の設計、差分の確認に Claude を、改良の実装と実験に Gemini(Antigravity)を使いました。第3版の分担も第2版と同じで、色つき素材の生成には Gemini を使いました。第4版では、最初の2つの改良を Claude が、残りの3つを Gemini(Antigravity)が実装しました。第5版では、最初の3つの改良と壊れたファイルへの対応を Claude が、残りの3つの改良と壊れ方の試験を Gemini(Antigravity)が担当しました。
 
 ## ライセンス
 
